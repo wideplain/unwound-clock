@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ほどいた時計 ── Unwound Clock</title>
+<style>
+  :root{
+    --bg:#0d0d0e;
+    --ink:#e9e5dc;
+    --dim:#8b857a;
+    --line:#2a2825;
+    --accent:#d0533a;
+    --serif: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", serif;
+    --sans: "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+    line-height:1.85;
+    font-feature-settings:"palt" 1;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:56px 28px 96px}
+
+  /* ---- header ---- */
+  header{border-bottom:1px solid var(--line);padding-bottom:26px;margin-bottom:34px}
+  .eyebrow{font-size:11px;letter-spacing:.24em;color:var(--dim);margin:0 0 14px}
+  h1{
+    font-family:var(--serif); font-weight:400;
+    font-size:clamp(28px,4.4vw,44px); letter-spacing:.06em;
+    margin:0 0 10px;
+  }
+  h1 .en{display:block;font-size:.36em;letter-spacing:.3em;color:var(--dim);margin-top:12px}
+  .lede{color:var(--dim);font-size:14px;max-width:44em;margin:0}
+
+  /* ---- stage ---- */
+  .stage{margin:38px 0 0}
+  svg#dial{width:100%;height:auto;display:block;overflow:visible}
+  .band{fill:none;stroke:var(--ink);stroke-width:1.1;opacity:.85}
+  .tick{stroke:var(--ink);stroke-width:1;opacity:.5}
+  .tick.h{stroke-width:1.6;opacity:.95}
+  .num{fill:var(--ink);font-family:var(--serif);font-size:19px;opacity:.9}
+  .hand{stroke:var(--ink);stroke-linecap:round}
+  .hand.hh{stroke-width:3.4}
+  .hand.mm{stroke-width:2}
+  .hand.ss{stroke:var(--accent);stroke-width:1.1}
+  .dot{fill:var(--ink)}
+  .dot.ss{fill:var(--accent)}
+  .seam{fill:var(--accent)}
+  .seamlbl{fill:var(--accent);font-size:11px;letter-spacing:.12em;font-family:var(--sans)}
+
+  /* ---- readout + caption ---- */
+  .readout{
+    display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;
+    margin-top:8px;
+  }
+  .clocknum{
+    font-family:var(--serif);font-size:clamp(26px,4vw,38px);
+    letter-spacing:.1em;font-variant-numeric:tabular-nums;
+  }
+  .clocknum small{font-size:.5em;color:var(--dim);letter-spacing:.16em;margin-left:.4em}
+  .caption{position:relative;height:2.1em;flex:1 1 22em;min-width:16em}
+  .caption span{
+    position:absolute;inset:0;font-family:var(--serif);font-size:15px;
+    letter-spacing:.06em;color:var(--dim);transition:opacity .25s linear;
+  }
+  .caption .b{color:var(--accent)}
+
+  /* ---- controls ---- */
+  .controls{
+    display:flex;align-items:center;gap:22px;flex-wrap:wrap;
+    margin-top:26px;padding-top:22px;border-top:1px solid var(--line);
+  }
+  button.toggle{
+    background:none;border:1px solid var(--ink);color:var(--ink);
+    font-family:var(--sans);font-size:12px;letter-spacing:.18em;
+    padding:11px 22px;cursor:pointer;transition:.2s;
+  }
+  button.toggle:hover{background:var(--ink);color:var(--bg)}
+  .slider{display:flex;align-items:center;gap:12px;flex:1 1 300px;min-width:240px}
+  .slider label{font-size:11px;letter-spacing:.16em;color:var(--dim);white-space:nowrap}
+  input[type=range]{
+    -webkit-appearance:none;appearance:none;background:none;flex:1;height:22px;cursor:grab;
+  }
+  input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--line)}
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:13px;height:13px;border-radius:50%;
+    background:var(--accent);margin-top:-6px;
+  }
+  input[type=range]::-moz-range-track{height:1px;background:var(--line)}
+  input[type=range]::-moz-range-thumb{width:13px;height:13px;border:none;border-radius:50%;background:var(--accent)}
+  .hint{font-size:11px;color:var(--dim);letter-spacing:.1em}
+
+  /* ---- day line ---- */
+  .day{margin-top:52px;padding-top:26px;border-top:1px solid var(--line)}
+  .day .t{font-size:11px;letter-spacing:.18em;color:var(--dim);margin-bottom:12px}
+  .daybar{position:relative;height:1px;background:var(--line);margin:22px 0 10px}
+  .daybar i{position:absolute;left:0;top:0;height:1px;background:var(--ink)}
+  .daybar b{
+    position:absolute;top:-4px;width:1px;height:9px;background:var(--accent);
+    margin-left:-.5px;
+  }
+  .dayfoot{display:flex;justify-content:space-between;font-size:10.5px;color:var(--dim);letter-spacing:.1em}
+  .daynote{font-family:var(--serif);font-size:14px;color:var(--dim);margin-top:16px}
+
+  /* ---- panel ---- */
+  .panel{margin-top:76px}
+  .panel h2{
+    font-family:var(--serif);font-weight:400;font-size:20px;letter-spacing:.12em;
+    margin:0 0 6px;padding-bottom:16px;border-bottom:1px solid var(--line);
+  }
+  .panel .sub{font-size:11px;color:var(--dim);letter-spacing:.16em;margin:18px 0 26px}
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}
+  @media(max-width:720px){.cards{grid-template-columns:1fr}}
+  .card{background:var(--bg);padding:28px 26px}
+  .card .no{
+    font-family:var(--serif);font-size:11px;letter-spacing:.2em;color:var(--accent);
+    display:block;margin-bottom:10px;
+  }
+  .card h3{font-family:var(--serif);font-weight:400;font-size:16px;letter-spacing:.08em;margin:0 0 12px}
+  .card p{margin:0 0 12px;font-size:13.5px;color:#c4bfb4}
+  .card p:last-child{margin-bottom:0}
+  .card em{font-style:normal;color:var(--ink);border-bottom:1px solid var(--accent);padding-bottom:1px}
+  .quote{
+    font-family:var(--serif);font-size:15px;color:var(--ink);
+    border-left:2px solid var(--accent);padding-left:14px;margin:14px 0 0;line-height:1.9;
+  }
+  .card.wide{grid-column:1/-1}
+  dl.spec{display:grid;grid-template-columns:6.5em 1fr;gap:10px 18px;margin:0;font-size:13.5px}
+  dl.spec dt{color:var(--dim);letter-spacing:.1em}
+  dl.spec dd{margin:0;color:#c4bfb4}
+  dl.spec dd b{font-weight:400;color:var(--ink);font-variant-numeric:tabular-nums}
+  footer{margin-top:56px;font-size:11px;color:var(--dim);letter-spacing:.14em;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">環境形成デザインⅥ ／ 意味と形の往復 ／ スタディ</p>
+  <h1>ほどいた時計<span class="en">UNWOUND CLOCK</span></h1>
+  <p class="lede">時計の円は、二度と戻らない一本の線の、両端を接着したものだった。<br>長さは変えていない。切って、伸ばしただけ。</p>
+</header>
+
+<section class="stage">
+  <svg id="dial" viewBox="0 0 1200 620" aria-label="円と直線のあいだを往復する時計">
+    <g id="world">
+      <path id="band" class="band"/>
+      <g id="ticks"></g>
+      <g id="numerals"></g>
+      <g id="seam"></g>
+      <g id="hands">
+        <line id="hh" class="hand hh"/>
+        <line id="mm" class="hand mm"/>
+        <line id="ss" class="hand ss"/>
+        <circle id="cap" class="dot" r="3.6"/>
+        <circle id="dh" class="dot" r="2.6"/>
+        <circle id="dm" class="dot" r="2.6"/>
+        <circle id="ds" class="dot ss" r="3"/>
+      </g>
+    </g>
+  </svg>
+
+  <div class="readout">
+    <div class="clocknum" id="now">--:--:--</div>
+    <div class="caption">
+      <span class="a" id="capA">12時間は、めぐって、また戻ってくる。</span>
+      <span class="b" id="capB">12時間は、二度と戻らない一本の線。両端の「12」は別の時刻だった。</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="toggle" id="btn">ほどく</button>
+    <div class="slider">
+      <label for="u">円</label>
+      <input type="range" id="u" min="0" max="1" step="0.001" value="0" aria-label="円から線へほどく">
+      <label for="u">線</label>
+    </div>
+    <span class="hint">スライダーを引く／スペースキー</span>
+  </div>
+</section>
+
+<section class="day">
+  <p class="t">同時に走っているもう一本</p>
+  <div class="daybar"><i id="dayfill"></i><b id="daynow"></b></div>
+  <div class="dayfoot"><span>00:00</span><span id="daylabel"></span><span>24:00</span></div>
+  <p class="daynote">この一本には接着点がない。だから、めぐって戻ってくるようには見えない。</p>
+</section>
+
+<section class="panel">
+  <h2>提案パネル</h2>
+  <p class="sub">① 観察・考察　② 操作　③ 発見　④ 伝達　⑤ 仕上げ</p>
+
+  <div class="cards">
+    <article class="card">
+      <span class="no">① 観察・考察</span>
+      <h3>なぜ時計は円いのか</h3>
+      <p>時計を見て気づいたのは、盤面が<em>始点と終点が同じ場所にある形</em>だということ。円は「めぐる」「一周する」「また戻ってくる」という意味を持つ形で、私たちは毎日それを見ながら「また9時が来る」と言っている。</p>
+      <p>けれど文字盤の円周は、物理的には12時間ぶんの長さの帯にすぎない。その帯の両端を12の位置で接着したものが、円い時計だった。<em>円という形のほうが、時間は循環するという思い込みを毎日補強していた。</em></p>
+    </article>
+
+    <article class="card">
+      <span class="no">② 操作</span>
+      <h3>意味をずらし、形へ戻す</h3>
+      <p><b>意味の操作</b>：「時間はめぐる」→「時間はほどける」。循環という意味を、可展（ほどける）という意味へずらした。</p>
+      <p><b>形の操作</b>：加えた操作は二つだけ。<em>接着点（12時）を切る</em>／<em>円周長を保存したまま曲率をゼロにする</em>。目盛りの間隔も帯の長さも一切変えていない。</p>
+      <p>形が変わると、針は回転の中心を失った。中心から放射する「針」は、帯から垂れ下がる「印」に変わる。これは意図した変更ではなく、形をほどいた結果として現れたもの。</p>
+    </article>
+
+    <article class="card">
+      <span class="no">③ 発見（なるほど）</span>
+      <h3>12は、二つあった</h3>
+      <p>ほどいた瞬間、左端と右端に「12」が二つ現れる。円のときは完全に重なっていて、同じ一点だと思っていた二つ。</p>
+      <p>しかし左端の12と右端の12は、12時間ぶん離れた<em>別の時刻</em>である。円は、その差をゼロに見せるための接着だった。</p>
+      <p class="quote">時計の円は、二度と戻らない一本の線の両端を、接着したものです。</p>
+    </article>
+
+    <article class="card">
+      <span class="no">④ 伝達</span>
+      <h3>鑑賞者に往復させる</h3>
+      <p>説明で伝えるのではなく、<em>円⇄線の往復そのものを鑑賞者の手に渡す</em>。スライダー（実物では手回しハンドル）を引くと、円がほどけて12が二つに割れる。</p>
+      <p>観察（円い時計）→ 操作（自分でほどく）→ 発見（12が二つ）という順路を、鑑賞者が自分の手で辿る。「確かに、あの円は接着だった」という共感は、その手の動きから起こることを狙う。</p>
+    </article>
+
+    <article class="card wide">
+      <span class="no">⑤ 仕上げ／制作計画</span>
+      <h3>来週以降の制作（このHTMLは可動を確かめるスタディ）</h3>
+      <dl class="spec">
+        <dt>大きさ</dt>
+        <dd>円の状態で <b>直径 340 mm</b>／ほどいた状態で <b>全長 1068 mm</b>（＝π×340、円周長を保存）。壁面に対して横 1.2 m の展示幅を確保する。</dd>
+        <dt>素材</dt>
+        <dd>帯＝<b>ばね鋼板 t0.3 × 幅25 mm</b>（円にも直線にも安定して落ち着く弾性が要る）。目盛り＝レーザー刻印、または白のシルク印刷。針＝真鍮丸棒 φ2、支持＝MDF t9 の壁掛けベース。</dd>
+        <dt>道具</dt>
+        <dd>金切りばさみ／ヤスリ・バリ取り、レーザー加工機（刻印）、卓上ボール盤、真鍮用パイプカッター、手回しハンドル用のギアはFDM出力で試作。</dd>
+        <dt>構造</dt>
+        <dd>帯の一端（12時）を固定、もう一端を<b>直線ガイド上でスライド</b>させると曲率が連続的に変わる可展機構。針は帯上のキャリッジに乗せ、常に帯の法線方向を向かせる。まず <b>1/2 スケール（φ170）</b>で弾性と目盛りのズレを検証してから本制作へ。</dd>
+        <dt>品質</dt>
+        <dd>超絶技巧は狙わない。判断基準は「切り口にバリがないこと」「円のとき目盛りが等間隔に見えること」「両端の12が接するとき段差が出ないこと」。<em>この三点だけは、提案が読めなくなるので必要精度として守る。</em></dd>
+      </dl>
+    </article>
+  </div>
+</section>
+
+<footer>ほどいた時計 ／ 2026</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---- 幾何：円周長 L を保存したまま曲率 k を 1/R → 0 へ落とす（＝ほどく）----
+  var VW = 1200, VH = 620, PAD = 46;
+  var R  = 170, L = 2 * Math.PI * R, K0 = 1 / R;
+  var NT = 60;                       // 分目盛りの数
+  var OUT = 34;                      // 数字までの外側マージン
+  var DMIN = 62;                     // ほどけたときの針の垂れ下がり量
+  var SAMPLES = 300;
+
+  // 弧長 s の位置。k→0 で直線 (s,0)、k=K0 で半径 R の円になる。
+  function pt(s, k){
+    if (k < 1e-7) return { x:s, y:0, nx:0, ny:1 };
+    var p = k * s;
+    return { x: Math.sin(p)/k, y: (1-Math.cos(p))/k, nx: -Math.sin(p), ny: Math.cos(p) };
+  }
+
+  var svg  = document.getElementById('dial');
+  var world= document.getElementById('world');
+  var band = document.getElementById('band');
+  var gT   = document.getElementById('ticks');
+  var gN   = document.getElementById('numerals');
+  var gS   = document.getElementById('seam');
+  var NS   = 'http://www.w3.org/2000/svg';
+
+  // 目盛り
+  var ticks = [];
+  for (var i = 0; i < NT; i++){
+    var el = document.createElementNS(NS,'line');
+    el.setAttribute('class', 'tick' + (i % 5 === 0 ? ' h' : ''));
+    el.setAttribute('vector-effect','non-scaling-stroke');
+    gT.appendChild(el); ticks.push(el);
+  }
+  // 数字（12個 ＋ 継ぎ目に重なっているもう一つの 12）
+  var nums = [];
+  for (var j = 0; j <= 12; j++){
+    var t = document.createElementNS(NS,'text');
+    t.setAttribute('class','num');
+    t.setAttribute('text-anchor','middle');
+    t.setAttribute('dominant-baseline','central');
+    t.textContent = (j % 12 === 0) ? '12' : String(j);
+    gN.appendChild(t); nums.push(t);
+  }
+  // 継ぎ目の印
+  var seamDots = [], seamLbls = [], seamText = ['切った点','同じ点だったもの'];
+  for (var q = 0; q < 2; q++){
+    var c = document.createElementNS(NS,'circle');
+    c.setAttribute('class','seam'); c.setAttribute('r','3.4'); gS.appendChild(c); seamDots.push(c);
+    var lb = document.createElementNS(NS,'text');
+    lb.setAttribute('class','seamlbl');
+    lb.setAttribute('text-anchor', q === 0 ? 'end' : 'start');
+    lb.textContent = seamText[q]; gS.appendChild(lb); seamLbls.push(lb);
+  }
+  ['band','hh','mm','ss'].forEach(function(id){
+    document.getElementById(id).setAttribute('vector-effect','non-scaling-stroke');
+  });
+
+  var E = {
+    hh:document.getElementById('hh'), mm:document.getElementById('mm'), ss:document.getElementById('ss'),
+    cap:document.getElementById('cap'), dh:document.getElementById('dh'), dm:document.getElementById('dm'),
+    ds:document.getElementById('ds'), now:document.getElementById('now'),
+    capA:document.getElementById('capA'), capB:document.getElementById('capB'),
+    fill:document.getElementById('dayfill'), mark:document.getElementById('daynow'),
+    dlabel:document.getElementById('daylabel')
+  };
+
+  // ---- 状態 ----
+  var u = 0, tw = null;              // u=0:円 / u=1:線
+  var range = document.getElementById('u');
+  var btn   = document.getElementById('btn');
+
+  function ease(t){ return t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; }
+  function startTween(to){ tw = { from:u, to:to, t0:performance.now(), dur:2200 }; }
+
+  btn.addEventListener('click', function(){ startTween(u > .5 ? 0 : 1); });
+  range.addEventListener('input', function(){ tw = null; u = parseFloat(range.value); });
+  window.addEventListener('keydown', function(e){
+    if (e.code === 'Space' && e.target === document.body){ e.preventDefault(); startTween(u > .5 ? 0 : 1); }
+  });
+
+  function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+
+  function frame(ts){
+    if (tw){
+      var p = Math.min(1, (ts - tw.t0) / tw.dur);
+      u = tw.from + (tw.to - tw.from) * ease(p);
+      range.value = u;
+      if (p >= 1) tw = null;
+    }
+    btn.textContent = (u > .5 ? '巻きなおす' : 'ほどく');
+
+    var k = K0 * (1 - u);
+    var AD = R*(1-u) + DMIN*u;         // 針の付け根までの距離（円のとき＝中心）
+
+    // 変形の途中だけ姿勢を寝かせる。円（u=0）と直線（u=1）では回転ゼロに戻る。
+    var rot = -(k * L) / 2 * Math.sin(Math.PI * u);
+    var cs = Math.cos(rot), sn = Math.sin(rot);
+
+    // --- 帯の経路 ＋ バウンディングボックス（回転後の座標で測る）---
+    var d = '', minX=1e9, maxX=-1e9, minY=1e9, maxY=-1e9;
+    function grow(x,y){
+      var rx = x*cs - y*sn, ry = x*sn + y*cs;
+      if(rx<minX)minX=rx; if(rx>maxX)maxX=rx; if(ry<minY)minY=ry; if(ry>maxY)maxY=ry;
+    }
+    for (var a = 0; a <= SAMPLES; a++){
+      var s = L * a / SAMPLES, P = pt(s, k);
+      d += (a ? 'L' : 'M') + P.x.toFixed(2) + ' ' + P.y.toFixed(2);
+      grow(P.x - P.nx*OUT, P.y - P.ny*OUT);   // 数字側（外）
+      grow(P.x + P.nx*AD,  P.y + P.ny*AD);    // 針側（内）
+    }
+    band.setAttribute('d', d);
+
+    var bw = maxX-minX, bh = maxY-minY;
+    var sc = Math.min((VW-2*PAD)/bw, (VH-2*PAD)/bh, 1.35);
+    var rotDeg = rot * 180 / Math.PI;
+    world.setAttribute('transform',
+      'translate(' + (VW/2 - sc*(minX+maxX)/2).toFixed(2) + ',' +
+                     (VH/2 - sc*(minY+maxY)/2).toFixed(2) + ') scale(' + sc.toFixed(4) +
+      ') rotate(' + rotDeg.toFixed(3) + ')');
+
+    // --- 目盛り ---
+    for (var i2 = 0; i2 < NT; i2++){
+      var Pt = pt(L * i2 / NT, k), len = (i2 % 5 === 0) ? 16 : 8, e = ticks[i2];
+      e.setAttribute('x1', Pt.x); e.setAttribute('y1', Pt.y);
+      e.setAttribute('x2', Pt.x + Pt.nx*len); e.setAttribute('y2', Pt.y + Pt.ny*len);
+    }
+    // --- 数字（13個目＝s=L は継ぎ目の向こう側）。文字は正立のまま逆回転させる ---
+    for (var j2 = 0; j2 <= 12; j2++){
+      var Pn = pt(L * j2 / 12, k);
+      var nx = Pn.x - Pn.nx*OUT, ny = Pn.y - Pn.ny*OUT;
+      nums[j2].setAttribute('x', nx); nums[j2].setAttribute('y', ny);
+      nums[j2].setAttribute('transform', 'rotate(' + (-rotDeg).toFixed(3) + ',' + nx.toFixed(2) + ',' + ny.toFixed(2) + ')');
+    }
+    // --- 継ぎ目 ---
+    var seamOp = Math.max(0, (u - 0.08) / 0.92);
+    [0, L].forEach(function(s2, q2){
+      var Ps = pt(s2, k);
+      var lx = Ps.x - Ps.nx*(OUT+30) + (q2 ? 14 : -14), ly = Ps.y - Ps.ny*(OUT+30);
+      seamDots[q2].setAttribute('cx', Ps.x); seamDots[q2].setAttribute('cy', Ps.y);
+      seamDots[q2].setAttribute('opacity', seamOp);
+      seamLbls[q2].setAttribute('x', lx); seamLbls[q2].setAttribute('y', ly);
+      seamLbls[q2].setAttribute('transform', 'rotate(' + (-rotDeg).toFixed(3) + ',' + lx.toFixed(2) + ',' + ly.toFixed(2) + ')');
+      seamLbls[q2].setAttribute('opacity', seamOp);
+    });
+
+    // --- 針：帯の上の点 P から、法線方向へ長さ R ぶん内側に伸ばす。
+    //     円のとき内端はちょうど中心に届き、ほどくと中心を失って垂れ下がる印になる。---
+    var n = new Date();
+    var sec = n.getSeconds() + n.getMilliseconds()/1000;
+    var min = n.getMinutes() + sec/60;
+    var hr  = (n.getHours() % 12) + min/60;
+
+    function hand(el, dot, frac, ratio){
+      var P2 = pt(L * frac, k), hl = AD * ratio;   // 針の長さの比はそのまま、全体だけ縮む
+      el.setAttribute('x1', P2.x + P2.nx*AD);       el.setAttribute('y1', P2.y + P2.ny*AD);
+      el.setAttribute('x2', P2.x + P2.nx*(AD-hl));  el.setAttribute('y2', P2.y + P2.ny*(AD-hl));
+      dot.setAttribute('cx', P2.x); dot.setAttribute('cy', P2.y);
+      dot.setAttribute('opacity', u);
+      return P2;
+    }
+    hand(E.hh, E.dh, hr/12,  0.55);
+    hand(E.mm, E.dm, min/60, 0.80);
+    var Pc = hand(E.ss, E.ds, sec/60, 0.92);
+    E.cap.setAttribute('cx', Pc.x + Pc.nx*AD);
+    E.cap.setAttribute('cy', Pc.y + Pc.ny*AD);
+    E.cap.setAttribute('opacity', 1 - Math.min(1, u*3));  // 中心のカシメは早々に意味を失う
+
+    // --- 文字盤の外 ---
+    E.now.innerHTML = pad2(n.getHours()) + ':' + pad2(n.getMinutes()) + ':' + pad2(n.getSeconds()) +
+      '<small>' + (n.getHours() < 12 ? 'A.M.' : 'P.M.') + '</small>';
+    E.capA.style.opacity = 1 - Math.min(1, u / 0.34);          // 重ならないように間を空けて入れ替える
+    E.capB.style.opacity = Math.max(0, (u - 0.62) / 0.28);
+
+    var dayP = (n.getHours()*3600 + n.getMinutes()*60 + sec) / 86400;
+    E.fill.style.width = (dayP*100).toFixed(3) + '%';
+    E.mark.style.left  = (dayP*100).toFixed(3) + '%';
+    E.dlabel.textContent = n.getFullYear() + '年' + (n.getMonth()+1) + '月' + n.getDate() + '日という一本';
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
